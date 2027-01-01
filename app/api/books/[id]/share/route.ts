@@ -1,0 +1,4 @@
+import {db,owner,failed,HttpError} from '@/lib/server';
+type Ctx={params:Promise<{id:string}>};
+export async function POST(req:Request,ctx:Ctx){try{const u=await owner(req),{id}=await ctx.params;const b=await db().prepare('SELECT share_token FROM books WHERE id = ? AND owner = ?').bind(id,u.userId).first();if(!b)throw new HttpError(404,'摄影集不存在');const token=b.share_token||crypto.randomUUID().replaceAll('-','');await db().prepare('UPDATE books SET share_token = ? WHERE id = ? AND owner = ?').bind(token,id,u.userId).run();return Response.json({token,url:new URL(`/s/${token}`,req.url).href});}catch(e){return failed(e);}}
+export async function DELETE(req:Request,ctx:Ctx){try{const u=await owner(req),{id}=await ctx.params;await db().prepare('UPDATE books SET share_token = NULL WHERE id = ? AND owner = ?').bind(id,u.userId).run();return Response.json({ok:true});}catch(e){return failed(e);}}
